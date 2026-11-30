@@ -17,33 +17,37 @@ Illustrates the active-low `h_sync` and `v_sync` pulse waveforms across **Displa
 
 ## System Architecture
 
-```text
-                       +-----------------------------------------------------+
-                       |   tetris_v2_block (Vivado 2022.1 Block Design)      |
-                       |                                                     |
- clk_100MHz ---------->| clk_wiz_0 --+--> clk_out1 (100.000 MHz)             |
-                       |             |      |                                |
-                       |             |      +--> microblaze_0 (LMB 32 KB)    |
-                       |             |      +--> axi_gpio_0 (0x4000_0000) <--- push_buttons[3:0]
-                       |             |      +--> axi_bram_ctrl_0             |
-                       |             |             (AXI4-Lite, 0xC000_0000)  |
-                       |             |               |                       |
-                       |             |         BRAM_PORTA (32b R/W @ 100 MHz)|
-                       |             |               v                       |
-                       |             |         blk_mem_gen_0                 |
-                       |             |      (True Dual-Port RAM, 8 KB)       |
-                       |             |               ^                       |
-                       |             |         BRAM_PORTB_0 (32b RO @ pixclk)|
-                       |             |               |                       |
-                       |             +--> clk_out2_0 (25.26596 MHz actual;   |
-                       |                      25.175 MHz requested)          |
-                       +-----------------------------|-----------------------+
-                                                     |
-                       +-----------------------------v-----------------------+
-                       |   vga_driver (SystemVerilog @ clk_out2_0)           |
-                       |   h_count[9:0], v_count[9:0] -> ram_addr (tile<<2)  |
-                       |   registered (_d) control -> 4-bit RGB + hsync/vsync|
-                       +-----------------------------------------------------+
+```mermaid
+flowchart LR
+    subgraph SW["C Firmware (Vitis 2022.1)"]
+        MAIN["main.c<br/>DAS/ARR + LFSR + shadow_buffer"]
+    end
+
+    subgraph BD["tetris_v2_block (Vivado 2022.1)"]
+        CLKWIZ["clk_wiz_0<br/>100 MHz in"]
+        MB["microblaze_0<br/>100 MHz (LMB 32 KB)"]
+        GPIO["axi_gpio_0<br/>0x40000000"]
+        BRAMCTRL["axi_bram_ctrl_0<br/>AXI4-Lite @ 0xC0000000"]
+        BRAM["blk_mem_gen_0<br/>True Dual-Port BRAM (8 KB)"]
+    end
+
+    subgraph SV["SystemVerilog RTL"]
+        VGA["vga_driver<br/>25.26596 MHz pixclk<br/>(tile_index * 4) + (_d) sync"]
+    end
+
+    BTN["push_buttons[3:0]"] --> GPIO
+    GPIO <-->|"AXI4-Lite"| MB
+    MAIN -. "runs on" .-> MB
+    MB <-->|"AXI4-Lite"| BRAMCTRL
+    BRAMCTRL -- "Port A (100 MHz R/W)" --> BRAM
+
+    CLKWIZ -- "100 MHz" --> MB
+    CLKWIZ -- "100 MHz (Port A)" --> BRAM
+    CLKWIZ -- "25.26596 MHz (Port B)" --> BRAM
+    CLKWIZ -- "25.26596 MHz" --> VGA
+
+    BRAM -- "Port B (Read-Only)" --> VGA
+    VGA --> OUT["640x480 @ 60Hz RGB<br/>+ hsync / vsync"]
 ```
 
 ### Top-Level & Block Design Modules (`rtl/top_level.sv`, `rtl/tetris_v2_block.bd`)
