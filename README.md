@@ -17,6 +17,10 @@ Illustrates the active-low `h_sync` and `v_sync` pulse waveforms across **Displa
 
 ## System Architecture
 
+### Vivado IP Integrator Block Design (`tetris_v2_block`)
+![Vivado Block Design](assets/vivado_block_diagram.png)
+
+### End-to-End Hardware / Software Dataflow
 ```mermaid
 flowchart LR
     subgraph SW["C Firmware (Vitis 2022.1)"]
@@ -126,6 +130,7 @@ Exported from **`Vivado v.2022.1` (`Build 3526262`)** targeting **`xc7a100tcsg32
 - **`/assets`**
   - `tetris.gif`: Hardware gameplay demonstration GIF on Nexys A7.
   - `TetrisPixelLayout.png`: VGA horizontal/vertical sync and porch timing diagram.
+  - `vivado_block_diagram.png`: Vivado IP Integrator block design (`tetris_v2_block`).
 
 ### Build & Flash Workflow (Vivado `2022.1` & Vitis `2022.1`)
 1. **Hardware (Vivado `2022.1`):**
