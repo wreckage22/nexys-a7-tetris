@@ -21,38 +21,7 @@ Illustrates the active-low `h_sync` and `v_sync` pulse waveforms across **Displa
 ![Vivado Block Design](assets/vivado_block_diagram.png)
 
 ### End-to-End Hardware / Software Dataflow
-```mermaid
-flowchart LR
-    subgraph SW["C Firmware (Vitis 2022.1)"]
-        MAIN["main.c<br/>DAS/ARR + LFSR + shadow_buffer"]
-    end
-
-    subgraph BD["tetris_v2_block (Vivado 2022.1)"]
-        CLKWIZ["clk_wiz_0<br/>100 MHz in"]
-        MB["microblaze_0<br/>100 MHz (LMB 32 KB)"]
-        GPIO["axi_gpio_0<br/>0x40000000"]
-        BRAMCTRL["axi_bram_ctrl_0<br/>AXI4-Lite @ 0xC0000000"]
-        BRAM["blk_mem_gen_0<br/>True Dual-Port BRAM (8 KB)"]
-    end
-
-    subgraph SV["SystemVerilog RTL"]
-        VGA["vga_driver<br/>25.26596 MHz pixclk<br/>(tile_index * 4) + (_d) sync"]
-    end
-
-    BTN["push_buttons[3:0]"] --> GPIO
-    GPIO <-->|"AXI4-Lite"| MB
-    MAIN -. "runs on" .-> MB
-    MB <-->|"AXI4-Lite"| BRAMCTRL
-    BRAMCTRL -- "Port A (100 MHz R/W)" --> BRAM
-
-    CLKWIZ -- "100 MHz" --> MB
-    CLKWIZ -- "100 MHz (Port A)" --> BRAM
-    CLKWIZ -- "25.26596 MHz (Port B)" --> BRAM
-    CLKWIZ -- "25.26596 MHz" --> VGA
-
-    BRAM -- "Port B (Read-Only)" --> VGA
-    VGA --> OUT["640x480 @ 60Hz RGB<br/>+ hsync / vsync"]
-```
+![End-to-End Hardware / Software Dataflow](assets/dataflow_block_diagram.png)
 
 ### Top-Level & Block Design Modules (`rtl/top_level.sv`, `rtl/tetris_v2_block.bd`)
 - **`top_level`**: Instantiates `tetris_v2_block_wrapper` (`my_tetris_block`) and `vga_driver` (`my_vga_driver`), inverting external `reset` to `.reset_rtl_0(~reset)`.
@@ -131,6 +100,7 @@ Exported from **`Vivado v.2022.1` (`Build 3526262`)** targeting **`xc7a100tcsg32
   - `tetris.gif`: Hardware gameplay demonstration GIF on Nexys A7.
   - `TetrisPixelLayout.png`: VGA horizontal/vertical sync and porch timing diagram.
   - `vivado_block_diagram.png`: Vivado IP Integrator block design (`tetris_v2_block`).
+  - `dataflow_block_diagram.png`: End-to-end hardware/software dataflow and clock architecture diagram.
 
 ### Build & Flash Workflow (Vivado `2022.1` & Vitis `2022.1`)
 1. **Hardware (Vivado `2022.1`):**
